@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { useAuth } from "@/hooks/useAuth";
-import { getSubscriptionFeatures, isProTier } from "@/lib/subscription";
+import { getSubscriptionFeatures, isProUser } from "@/lib/subscription";
 import type { WorkoutSettings } from "@shared/schema";
 import { GiBoxingGlove } from "react-icons/gi";
 
@@ -29,8 +29,8 @@ const MODES = [
 export default function Setup() {
   const { user } = useAuth();
   const [, setLocation] = useLocation();
-  const isPro = isProTier(user?.subscriptionTier);
-  const features = getSubscriptionFeatures(user?.subscriptionTier || "free");
+  const isPro = isProUser(user);
+  const features = getSubscriptionFeatures(user?.subscriptionTier || "free", user?.betaUnlocked);
 
   const [skillLevel, setSkillLevel] = useState<WorkoutSettings["skillLevel"]>("beginner");
   const [trainingGoal, setTrainingGoal] = useState<string[]>(["technique"]);

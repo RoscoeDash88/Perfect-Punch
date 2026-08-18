@@ -32,8 +32,13 @@ export function isProTier(tier: string | null | undefined): boolean {
   return tier === "pro_monthly" || tier === "pro_annual";
 }
 
-export function getSubscriptionFeatures(tier: string): SubscriptionFeatures {
-  return isProTier(tier) ? PRO_FEATURES : FREE_FEATURES;
+export function isProUser(user: { subscriptionTier?: string | null; betaUnlocked?: boolean } | null | undefined): boolean {
+  if (!user) return false;
+  return !!user.betaUnlocked || isProTier(user.subscriptionTier);
+}
+
+export function getSubscriptionFeatures(tier: string, betaUnlocked = false): SubscriptionFeatures {
+  return betaUnlocked || isProTier(tier) ? PRO_FEATURES : FREE_FEATURES;
 }
 
 export const PRO_MONTHLY_PRICE = 3.99;

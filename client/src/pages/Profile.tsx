@@ -17,7 +17,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useTheme } from "@/components/ThemeProvider";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { getSubscriptionFeatures, isProTier, PRO_ANNUAL_SAVINGS } from "@/lib/subscription";
+import { getSubscriptionFeatures, isProUser, PRO_ANNUAL_SAVINGS } from "@/lib/subscription";
 
 export default function Profile() {
   const { user, logoutMutation } = useAuth();
@@ -30,10 +30,11 @@ export default function Profile() {
     status: string;
     weeklyWorkouts: number;
     weeklyLimit: number | null;
+    betaMode?: boolean;
   }>({ queryKey: ["/api/subscriptions/status"] });
 
-  const pro = isProTier(user?.subscriptionTier);
-  const features = getSubscriptionFeatures(user?.subscriptionTier || "free");
+  const pro = isProUser(user);
+  const features = getSubscriptionFeatures(user?.subscriptionTier || "free", user?.betaUnlocked);
 
   async function checkout(plan: "monthly" | "annual") {
     try {
@@ -87,15 +88,22 @@ export default function Profile() {
           <div className="flex items-center justify-between">
             <div>
               <p className="font-bold">Current plan</p>
-              <p className="text-sm text-white/70">{pro ? "Pro" : "Free"} · {status?.status || "active"}</p>
+              <p className="text-sm text-white/70">
+                {user?.betaUnlocked ? "Beta — full Pro unlocked" : pro ? "Pro" : "Free"} · {status?.status || "active"}
+              </p>
             </div>
-            <Badge variant={pro ? "pro" : "secondary"}>{pro ? "PRO" : "FREE"}</Badge>
+            <Badge variant={pro ? "pro" : "secondary"}>{user?.betaUnlocked ? "BETA" : pro ? "PRO" : "FREE"}</Badge>
           </div>
           <p className="mt-3 text-sm text-white/70">
             Workouts this week: {status?.weeklyWorkouts ?? 0}
             {features.maxWorkoutsPerWeek === Infinity ? " / unlimited" : ` / ${features.maxWorkoutsPerWeek}`}
           </p>
-          {!pro && (
+          {user?.betaUnlocked && (
+            <p className="mt-3 text-sm text-amber-300">
+              Beta testers have every combination, round length, and workout slot unlocked. Stripe is not required.
+            </p>
+          )}
+          {!pro && !user?.betaUnlocked && (
             <div className="mt-4 grid gap-2">
               <Button className="rounded-full bg-gradient-to-r from-red-700 to-red-500" onClick={() => checkout("monthly")}>
                 Upgrade monthly $3.99
@@ -105,7 +113,7 @@ export default function Profile() {
               </Button>
             </div>
           )}
-          {pro && (
+          {pro && !user?.betaUnlocked && (
             <Button variant="outline" className="mt-4 w-full rounded-full border-white/30 bg-white/10 text-white" onClick={cancelSub}>
               Cancel Subscription
             </Button>

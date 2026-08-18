@@ -75,6 +75,9 @@ export default function Dashboard() {
         <h1 className="mb-6 text-3xl font-black">
           Welcome back{user?.firstName ? `, ${user.firstName}` : ""}
         </h1>
+        {user?.betaUnlocked && (
+          <p className="-mt-4 mb-6 text-sm text-amber-300">Beta mode is on — all Pro features are unlocked for testers.</p>
+        )}
         <div className="mb-8 grid grid-cols-2 gap-3 md:grid-cols-4">
           {[
             ["Workouts", workouts.length],

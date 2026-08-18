@@ -18,12 +18,24 @@ import {
 } from "@/lib/subscription";
 
 export default function Landing() {
-  const { user, isLoading } = useAuth();
+  const { user, isLoading, betaMode, demoCredentials, demoLoginMutation } = useAuth();
   const { toast } = useToast();
   const [demoOpen, setDemoOpen] = useState(false);
 
   if (!isLoading && user) {
     return <Redirect to="/dashboard" />;
+  }
+
+  async function enterBeta() {
+    try {
+      await demoLoginMutation.mutateAsync();
+    } catch (error) {
+      toast({
+        title: "Demo login failed",
+        description: error instanceof Error ? error.message : "Is BETA_MODE enabled on the server?",
+        variant: "destructive",
+      });
+    }
   }
 
   async function startCheckout(plan: "monthly" | "annual") {
@@ -67,15 +79,31 @@ export default function Landing() {
             Real-time round timer with an AI voice coach calling 99 boxing combinations. Built for bag work, shadowboxing, and fight camp.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <a href="#auth">
-              <Button size="lg" className="rounded-full bg-gradient-to-r from-red-700 to-red-500 px-8">
-                Start Free
+            {betaMode ? (
+              <Button
+                size="lg"
+                className="rounded-full bg-gradient-to-r from-red-700 to-red-500 px-8"
+                onClick={enterBeta}
+                disabled={demoLoginMutation.isPending}
+              >
+                {demoLoginMutation.isPending ? "Entering beta..." : "Enter Beta — no signup"}
               </Button>
-            </a>
+            ) : (
+              <a href="#auth">
+                <Button size="lg" className="rounded-full bg-gradient-to-r from-red-700 to-red-500 px-8">
+                  Start Free
+                </Button>
+              </a>
+            )}
             <Button size="lg" variant="outline" className="rounded-full border-white/30 bg-white/10 text-white" onClick={() => setDemoOpen(true)}>
               <Play className="mr-2 h-4 w-4" /> Watch Demo
             </Button>
           </div>
+          {betaMode && demoCredentials && (
+            <p className="mt-4 text-sm text-white/70">
+              Shared tester login: <span className="font-mono text-white">{demoCredentials.email}</span> / <span className="font-mono text-white">{demoCredentials.password}</span>
+            </p>
+          )}
         </div>
         <motion.div
           initial={{ opacity: 0, scale: 0.94 }}

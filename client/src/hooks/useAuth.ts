@@ -2,11 +2,18 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import type { LoginInput, SignupInput, User } from "@shared/schema";
 
+export type AuthUser = Omit<User, "password"> & { betaUnlocked?: boolean };
+
 export function useAuth() {
   const queryClient = useQueryClient();
 
-  const { data: user, isLoading } = useQuery<User | null>({
+  const { data: user, isLoading } = useQuery<AuthUser | null>({
     queryKey: ["/api/auth/user"],
+    retry: false,
+  });
+
+  const { data: publicConfig } = useQuery<{ betaMode: boolean; demo?: { email: string; password: string } }>({
+    queryKey: ["/api/config"],
     retry: false,
   });
 
@@ -25,5 +32,19 @@ export function useAuth() {
     onSuccess: () => queryClient.clear(),
   });
 
-  return { user: user ?? null, isLoading, loginMutation, signupMutation, logoutMutation };
+  const demoLoginMutation = useMutation({
+    mutationFn: () => apiRequest("POST", "/api/auth/demo"),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] }),
+  });
+
+  return {
+    user: user ?? null,
+    isLoading,
+    loginMutation,
+    signupMutation,
+    logoutMutation,
+    demoLoginMutation,
+    betaMode: !!publicConfig?.betaMode,
+    demoCredentials: publicConfig?.demo,
+  };
 }

@@ -16,6 +16,7 @@ import {
 } from "@shared/schema";
 import { db } from "./db";
 import { eq } from "drizzle-orm";
+import { DEMO_EMAIL, ensureDemoUser, hasFullAccess, isBetaMode, presentUser, publicBetaConfig } from "./beta";
 
 declare module "express-session" {
   interface SessionData {
@@ -53,8 +54,7 @@ function clientIp(req: Request): string {
 }
 
 function omitPassword(user: User) {
-  const { password: _password, ...safe } = user;
-  return safe;
+  return presentUser(user);
 }
 
 function requireAuth(req: Request, res: Response, next: NextFunction) {
@@ -62,10 +62,6 @@ function requireAuth(req: Request, res: Response, next: NextFunction) {
     return res.status(401).json({ message: "Unauthorized" });
   }
   next();
-}
-
-function isProTier(tier: string | null | undefined): boolean {
-  return tier === "pro_monthly" || tier === "pro_annual";
 }
 
 export function registerStripeWebhook(app: Express) {
@@ -132,6 +128,11 @@ export async function registerRoutes(_httpServer: Server, app: Express) {
     throw new Error("SESSION_SECRET must be set in production");
   }
 
+  if (isBetaMode()) {
+    await ensureDemoUser();
+    console.log(`Beta mode on — demo login: ${DEMO_EMAIL}`);
+  }
+
   app.use(session({
     secret: process.env.SESSION_SECRET || "dev-only-secret",
     resave: false,
@@ -144,6 +145,19 @@ export async function registerRoutes(_httpServer: Server, app: Express) {
       sameSite: "lax",
     },
   }));
+
+  app.get("/api/config", (_req, res) => {
+    res.json(publicBetaConfig());
+  });
+
+  app.post("/api/auth/demo", async (req, res) => {
+    if (!isBetaMode()) {
+      return res.status(404).json({ message: "Demo login is disabled" });
+    }
+    const user = await ensureDemoUser();
+    req.session.userId = user.id;
+    res.json(presentUser(user));
+  });
 
   app.post("/api/auth/simple/signup", async (req, res) => {
     if (!rateLimit(`signup:${clientIp(req)}`, 5, 60_000)) {
@@ -240,7 +254,7 @@ export async function registerRoutes(_httpServer: Server, app: Express) {
     const user = await storage.getUser(req.session.userId!);
     if (!user) return res.status(401).json({ message: "Unauthorized" });
 
-    if (!isProTier(user.subscriptionTier)) {
+    if (!hasFullAccess(user)) {
       const weekly = await storage.getWeeklyWorkoutCount(user.id);
       if (weekly >= FREE_WEEKLY_WORKOUT_LIMIT) {
         return res.status(403).json({
@@ -260,7 +274,7 @@ export async function registerRoutes(_httpServer: Server, app: Express) {
     }
 
     const settings = parsed.data.settings as { totalRounds?: number } | undefined;
-    if (!isProTier(user.subscriptionTier) && (settings?.totalRounds ?? 0) > FREE_MAX_ROUNDS) {
+    if (!hasFullAccess(user) && (settings?.totalRounds ?? 0) > FREE_MAX_ROUNDS) {
       return res.status(403).json({ message: "Free plan allows a maximum of 3 rounds per session." });
     }
 
@@ -312,12 +326,13 @@ export async function registerRoutes(_httpServer: Server, app: Express) {
     if (!user) return res.status(401).json({ message: "Unauthorized" });
     const weeklyWorkouts = await storage.getWeeklyWorkoutCount(user.id);
     res.json({
-      tier: user.subscriptionTier,
+      tier: hasFullAccess(user) ? (isBetaMode() ? "beta" : user.subscriptionTier) : user.subscriptionTier,
       status: user.subscriptionStatus,
       startDate: user.subscriptionStartDate,
       endDate: user.subscriptionEndDate,
       weeklyWorkouts,
-      weeklyLimit: isProTier(user.subscriptionTier) ? null : FREE_WEEKLY_WORKOUT_LIMIT,
+      weeklyLimit: hasFullAccess(user) ? null : FREE_WEEKLY_WORKOUT_LIMIT,
+      betaMode: isBetaMode(),
     });
   });
 
