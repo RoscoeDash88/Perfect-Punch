@@ -1,0 +1,15 @@
+node_modules
+dist
+.env
+.env.local
+.DS_Store
+*.log
+.idea
+.vscode
+ios/App/Pods
+ios/App/Podfile.lock
+android/.gradle
+android/app/build
+android/build
+android/local.properties
+*.tsbuildinfo

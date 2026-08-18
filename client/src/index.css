@@ -1,0 +1,71 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --safe-area-top: env(safe-area-inset-top);
+  --safe-area-bottom: env(safe-area-inset-bottom);
+  --background: 270 50% 8%;
+  --foreground: 0 0% 98%;
+  --card: 270 40% 12%;
+  --card-foreground: 0 0% 98%;
+  --popover: 270 40% 12%;
+  --popover-foreground: 0 0% 98%;
+  --primary: 0 72% 51%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 270 30% 18%;
+  --secondary-foreground: 0 0% 98%;
+  --muted: 270 20% 20%;
+  --muted-foreground: 270 10% 70%;
+  --accent: 0 72% 51%;
+  --accent-foreground: 0 0% 100%;
+  --destructive: 0 84% 60%;
+  --destructive-foreground: 0 0% 98%;
+  --border: 270 20% 24%;
+  --input: 270 20% 24%;
+  --ring: 0 72% 51%;
+  --radius: 0.75rem;
+}
+
+.light {
+  --background: 270 40% 97%;
+  --foreground: 270 40% 10%;
+  --card: 0 0% 100%;
+  --card-foreground: 270 40% 10%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 270 40% 10%;
+  --primary: 0 72% 45%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 270 30% 94%;
+  --secondary-foreground: 270 40% 10%;
+  --muted: 270 20% 92%;
+  --muted-foreground: 270 10% 40%;
+  --accent: 0 72% 45%;
+  --accent-foreground: 0 0% 100%;
+  --destructive: 0 84% 50%;
+  --destructive-foreground: 0 0% 98%;
+  --border: 270 20% 86%;
+  --input: 270 20% 86%;
+  --ring: 0 72% 45%;
+}
+
+* {
+  @apply border-border;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  @apply bg-background text-foreground antialiased;
+  font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.dark body {
+  background: linear-gradient(to bottom right, #581c87, #6b21a8, #312e81);
+}
