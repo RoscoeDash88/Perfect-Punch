@@ -1,0 +1,31 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: boxingcoach
+      POSTGRES_PASSWORD: boxingcoach
+      POSTGRES_DB: boxingcoach
+    volumes:
+      - boxingcoach-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U boxingcoach"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  web:
+    build: .
+    ports:
+      - "5000:5000"
+    environment:
+      DATABASE_URL: postgresql://boxingcoach:boxingcoach@db:5432/boxingcoach
+      SESSION_SECRET: docker-dev-session-secret-change-me
+      BETA_MODE: "true"
+      NODE_ENV: production
+      PORT: "5000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  boxingcoach-data:
