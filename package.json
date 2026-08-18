@@ -4,6 +4,9 @@
   "private": true,
   "type": "module",
   "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "dev": "NODE_ENV=development tsx server/index.ts",
     "demo": "BETA_MODE=true NODE_ENV=development tsx server/index.ts",

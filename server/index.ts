@@ -5,6 +5,7 @@ import { registerRoutes, registerStripeWebhook } from "./routes";
 import { serveStatic } from "./static";
 
 const app = express();
+app.set("trust proxy", 1);
 
 registerStripeWebhook(app);
 app.use(express.json());

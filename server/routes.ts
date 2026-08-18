@@ -17,6 +17,7 @@ import {
 import { db } from "./db";
 import { eq } from "drizzle-orm";
 import { DEMO_EMAIL, ensureDemoUser, hasFullAccess, isBetaMode, presentUser, publicBetaConfig } from "./beta";
+import { ensureSchema } from "./ensureSchema";
 
 declare module "express-session" {
   interface SessionData {
@@ -127,6 +128,17 @@ export async function registerRoutes(_httpServer: Server, app: Express) {
   if (process.env.NODE_ENV === "production" && !process.env.SESSION_SECRET) {
     throw new Error("SESSION_SECRET must be set in production");
   }
+
+  await ensureSchema();
+
+  app.get("/api/health", async (_req, res) => {
+    try {
+      await pool.query("SELECT 1");
+      res.json({ ok: true, betaMode: isBetaMode() });
+    } catch {
+      res.status(503).json({ ok: false });
+    }
+  });
 
   if (isBetaMode()) {
     await ensureDemoUser();
